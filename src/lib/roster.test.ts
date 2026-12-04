@@ -7,6 +7,7 @@ import {
   generateMonth,
   normalizeRoster,
   printList,
+  printPages,
   printTables,
   serviceRoles,
   shortDate,
@@ -187,6 +188,25 @@ describe("exportar", () => {
     expect(sheet.rows.find((r) => r.date === "14/11/2026")!.note).toBe("Dia do Pastor");
     // Sem escolher: todas as funções do mês.
     expect(printList(doc, doc.services, []).title).toBe("Escala");
+    expect(sheet.rows.find((r) => r.date === "11/11/2026")!.special).toBe(true);
+    expect(sheet.rows[0].special).toBe(false);
+  });
+
+  it("uma página por grupo, cada uma só com os cultos que têm aquelas funções", () => {
+    const doc = church();
+    doc.services = generateMonth(doc, 2026, 11);
+    const pages = printPages(doc, doc.services, [], true);
+    expect(pages.map((p) => p.group)).toEqual(["Culto", "Escola Sabatina", "Apoio"]);
+    const es = pages.find((p) => p.group === "Escola Sabatina")!.sheet;
+    // Escola Sabatina só existe aos sábados: nada de quarta e domingo com "-".
+    expect(es.rows.every((r) => r.weekday === "Sábado")).toBe(true);
+    expect(es.rows).toHaveLength(4);
+    expect(es.roles.every((r) => r.group === "Escola Sabatina")).toBe(true);
+    // Só as funções escolhidas: grupos sem nenhuma ficam de fora.
+    const some = printPages(doc, doc.services, ["pregacao", "recepcao"], true);
+    expect(some.map((p) => p.group)).toEqual(["Culto", "Apoio"]);
+    // Sem separar: uma página só, como antes.
+    expect(printPages(doc, doc.services, [], false)).toHaveLength(1);
   });
 
   it("datas e horas curtas", () => {

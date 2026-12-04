@@ -63,6 +63,8 @@ export interface PrintOptions {
   layout: "list" | "grouped";
   /** Funções na folha (vazio = todas as que aparecem no mês). */
   roles: string[];
+  /** Na lista por data: uma página para cada grupo (Culto, Escola Sabatina, Apoio). */
+  byGroup: boolean;
 }
 
 const role = (id: string, name: string, group: RosterRole["group"], slots = 1, active = true): RosterRole => ({
@@ -121,7 +123,7 @@ export function emptyRoster(): RosterDoc {
   return {
     version: 1,
     church: "",
-    print: { layout: "list", roles: [] },
+    print: { layout: "list", roles: [], byGroup: false },
     roles: DEFAULT_ROLES.map((r) => ({ ...r })),
     people: [],
     templates: DEFAULT_TEMPLATES.map((t) => ({ ...t, roles: [...t.roles] })),
@@ -140,6 +142,7 @@ export function normalizeRoster(raw: unknown): RosterDoc {
     print: {
       layout: doc.print?.layout === "grouped" ? "grouped" : "list",
       roles: Array.isArray(doc.print?.roles) ? doc.print.roles : [],
+      byGroup: doc.print?.byGroup === true,
     },
     roles: Array.isArray(doc.roles) && doc.roles.length ? doc.roles : base.roles,
     people: Array.isArray(doc.people)
@@ -435,6 +438,8 @@ export interface PrintRow {
   time: string;
   cells: { name: string; pending: boolean }[];
   note: string;
+  /** Programação especial (fora dos cultos de toda semana): vai destacada. */
+  special: boolean;
 }
 
 /**
@@ -446,7 +451,9 @@ export function printList(doc: RosterDoc, services: Service[], roleIds: string[]
   const used = doc.roles.filter((r) => r.active && sorted.some((s) => s.roles.includes(r.id)));
   const roles = roleIds.length ? used.filter((r) => roleIds.includes(r.id)) : used;
   const title = roles.length === 1 ? `Escala de ${roles[0].name}` : "Escala";
-  const rows = sorted.map((s) => {
+  // Só os cultos que têm alguma das funções (a folha da Escola Sabatina sai
+  // só com os sábados, sem linhas de "-").
+  const rows = sorted.filter((s) => roles.some((r) => s.roles.includes(r.id))).map((s) => {
     const template = doc.templates.find((t) => t.id === s.templateId);
     const special = !template || s.name !== template.name;
     return {
@@ -461,9 +468,30 @@ export function printList(doc: RosterDoc, services: Service[], roleIds: string[]
         return who ? { name: who, pending: false } : { name: "(A definir)", pending: true };
       }),
       note: s.note.trim() || "-",
+      special,
     };
   });
   return { title, roles, rows };
+}
+
+const GROUPS: RosterRole["group"][] = ["Culto", "Escola Sabatina", "Apoio"];
+
+/**
+ * As páginas da lista por data: uma só ou, com `byGroup`, uma para cada
+ * grupo de funções que tenha alguma escolhida (Culto, Escola Sabatina, Apoio).
+ */
+export function printPages(
+  doc: RosterDoc,
+  services: Service[],
+  roleIds: string[],
+  byGroup: boolean,
+): { group: string | null; sheet: ReturnType<typeof printList> }[] {
+  if (!byGroup) return [{ group: null, sheet: printList(doc, services, roleIds) }];
+  const all = printList(doc, services, roleIds).roles;
+  return GROUPS.flatMap((group) => {
+    const ids = all.filter((r) => r.group === group).map((r) => r.id);
+    return ids.length ? [{ group, sheet: printList(doc, services, ids) }] : [];
+  });
 }
 
 export function printTables(doc: RosterDoc, services: Service[]): { title: string; roles: RosterRole[]; services: Service[] }[] {
