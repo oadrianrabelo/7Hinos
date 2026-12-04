@@ -167,6 +167,20 @@
           {doc.print.layout === "list" ? "Uma linha por culto, em ordem de data. O mais fácil de ler no mural." : "Uma tabela para cada culto da semana (sábado, quarta, domingo)."}
         </span>
       </div>
+      {#if doc.print.layout === "list"}
+        <div class="print-row">
+          <span class="section-title">Páginas</span>
+          <div class="segmented">
+            <button aria-pressed={!doc.print.byGroup} onclick={() => roster.update((d) => (d.print.byGroup = false))}>Tudo junto</button>
+            <button aria-pressed={doc.print.byGroup} onclick={() => roster.update((d) => (d.print.byGroup = true))}>Uma por grupo</button>
+          </div>
+          <span class="muted hint">
+            {doc.print.byGroup
+              ? "Uma folha para o Culto, outra para a Escola Sabatina (só sábados) e outra para o Apoio."
+              : "Todas as funções escolhidas numa folha só."}
+          </span>
+        </div>
+      {/if}
       <div class="print-row">
         <span class="section-title">Funções na folha</span>
         <div class="chips">
