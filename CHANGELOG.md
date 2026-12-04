@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.0](https://github.com/oadrianrabelo/7Hinos/compare/v1.12.0...v1.13.0) (2026-12-04)
+
+
+### ✨ Novas Funcionalidades
+
+* **escala:** imprimir uma página por grupo, só os cultos de cada grupo e especiais em destaque ([#79](https://github.com/oadrianrabelo/7Hinos/issues/79)) ([d4e2467](https://github.com/oadrianrabelo/7Hinos/commit/d4e2467576e43ae93f9371649a914ccfbc36124b))
+
 ## [1.12.0](https://github.com/oadrianrabelo/7Hinos/compare/v1.11.2...v1.12.0) (2026-11-09)
 
 
