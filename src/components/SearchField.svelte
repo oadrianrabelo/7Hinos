@@ -24,6 +24,10 @@
     if (select) input?.select();
   }
 
+  export function blur() {
+    input?.blur();
+  }
+
   $effect(() => {
     if (autofocus) input?.focus();
   });

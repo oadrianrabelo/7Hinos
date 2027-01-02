@@ -36,18 +36,25 @@
 
   const selected = $derived(searchSelection.selected);
 
-  /** Setas para cima e para baixo trocam a letra mostrada, mesmo digitando. */
+  /**
+   * Setas para cima e para baixo trocam a letra mostrada, digitando na busca
+   * ou com o foco na lista. Fora delas (depois do Enter, por exemplo), as
+   * setas voltam a passar os slides.
+   */
   function onKey(e: KeyboardEvent) {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     if (!results.length) return;
     const target = e.target as HTMLElement;
-    if (target.closest("textarea, select") || (target.closest("input") && !target.closest("[data-search]"))) return;
+    const inList = !!target.closest("[data-song]");
+    if (!target.closest("[data-search]") && !inList) return;
     e.preventDefault();
     e.stopPropagation();
     const i = results.findIndex((s) => s.id === selected?.id);
     const next = e.key === "ArrowDown" ? Math.min(results.length - 1, i + 1) : Math.max(0, i - 1);
     searchSelection.selected = results[next];
-    document.querySelector(`[data-song="${results[next].id}"]`)?.scrollIntoView({ block: "nearest" });
+    const row = document.querySelector<HTMLElement>(`[data-song="${results[next].id}"]`);
+    row?.scrollIntoView({ block: "nearest" });
+    if (inList) row?.focus();
   }
 </script>
 
@@ -56,7 +63,7 @@
 {#if results.length}
   <p class="section-title count">
     {results.length === 60 ? "Mais de 60 resultados" : results.length === 1 ? "1 resultado" : `${results.length} resultados`} para “{query}”
-    <span class="tip">· um clique mostra a letra · Enter ou dois cliques tocam · ↑ ↓ trocam</span>
+    <span class="tip">· um clique mostra a letra · Enter ou dois cliques tocam · ↑ ↓ trocam · ? mostra os atalhos</span>
   </p>
   <div class="split" class:single={results.length === 1}>
     <div class="results">

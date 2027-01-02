@@ -3,7 +3,7 @@
   artigos por assunto. Cada artigo tem os passos numerados e leva à tela certa.
 -->
 <script lang="ts">
-  import { ArrowRight, Compass, Lightbulb, SearchX } from "@lucide/svelte";
+  import { ArrowRight, Compass, Keyboard, Lightbulb, SearchX } from "@lucide/svelte";
   import PageHeader from "../components/PageHeader.svelte";
   import SearchField from "../components/SearchField.svelte";
   import { ARTICLES, CATEGORIES, articleById, type Article } from "../lib/help/articles";
@@ -11,6 +11,7 @@
   import { nav } from "../lib/state/nav.svelte";
   import { toasts } from "../lib/state/toasts.svelte";
   import { tour } from "../lib/state/tour.svelte";
+  import { keyboard } from "../lib/state/keyboard.svelte";
 
   let { article: articleId }: { article?: string } = $props();
 
@@ -42,6 +43,8 @@
       <button class="btn btn-primary btn-lg go" onclick={() => nav.reset(route)}>Me leve lá <ArrowRight size={18} /></button>
     {:else if article.id === "tour"}
       <button class="btn btn-primary btn-lg go" onclick={() => tour.start()}><Compass size={18} /> Ver o passeio agora</button>
+    {:else if article.id === "atalhos"}
+      <button class="btn btn-primary btn-lg go" onclick={() => (keyboard.helpOpen = true)}><Keyboard size={18} /> Ver todos os atalhos</button>
     {/if}
     {#if related.length}
       <h2>Veja também</h2>
@@ -85,6 +88,7 @@
       <div class="shortcuts">
         <button class="btn btn-lg" onclick={() => tour.start()}><Compass size={18} /> Ver o passeio de novo</button>
         <button class="btn btn-lg" onclick={resetTips}><Lightbulb size={18} /> Mostrar as dicas de novo</button>
+        <button class="btn btn-lg" onclick={() => (keyboard.helpOpen = true)}><Keyboard size={18} /> Atalhos do teclado</button>
       </div>
       {#each CATEGORIES as category (category)}
         <section>

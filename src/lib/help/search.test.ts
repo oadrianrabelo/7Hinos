@@ -49,6 +49,8 @@ describe("Pergunte ao 7Hinos", () => {
     ["voltar as cores ao padrão", ["aparencia"]],
     ["o vídeo está travando", ["travando"]],
     ["a letra demora pra trocar, computador fraco", ["travando"]],
+    ["atalhos do teclado", ["atalhos"]],
+    ["o mouse está clicando duas vezes", ["mouse-clique-duplo"]],
   ])("%s", (question, expected) => {
     const found = top(question);
     expect(found.length).toBeGreaterThan(0);

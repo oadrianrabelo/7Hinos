@@ -10,6 +10,18 @@
   import { settings } from "../lib/state/settings.svelte";
   import { toasts } from "../lib/state/toasts.svelte";
   import type { HealthCheck, Machine, Settings } from "../lib/types";
+  import { clickGuardEnabled, setClickGuard } from "../lib/clickGuard";
+
+  // Guardado neste computador (é o mouse dele que falha), não nos ajustes da igreja.
+  let clickGuard = $state(clickGuardEnabled());
+  function toggleClickGuard(on: boolean) {
+    clickGuard = on;
+    setClickGuard(on);
+    toasts.show(
+      on ? "Pronto: cliques repetidos são ignorados. Para tocar um hino, use Enter ou o botão Projetar." : "O mouse volta a funcionar como antes.",
+      "success",
+    );
+  }
 
   let checks = $state<HealthCheck[] | null>(null);
   let running = $state(false);
@@ -64,6 +76,17 @@
         <button aria-pressed={lowPower === value} onclick={() => settings.save({ lowPower: value })}>{label}</button>
       {/each}
     </div>
+  </div>
+
+  <div class="row">
+    <span class="grow">
+      Mouse com defeito (clique duplo sozinho)
+      <span class="muted block">
+        Ignora o segundo clique que chega logo depois do primeiro, para um clique não virar dois: sem tocar, trocar ou
+        encerrar hino sem querer. O clique duplo deixa de tocar hinos; use Enter, F5 ou o botão Projetar. Aperte ? para ver todos os atalhos.
+      </span>
+    </span>
+    <input type="checkbox" class="switch" aria-label="Ignorar cliques repetidos do mouse" checked={clickGuard} onchange={(e) => toggleClickGuard(e.currentTarget.checked)} />
   </div>
 
   <div class="row">
