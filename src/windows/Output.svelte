@@ -11,6 +11,7 @@
   import SceneView from "../components/SceneView.svelte";
   import VideoLayer from "../components/VideoLayer.svelte";
   import { api, on, tell } from "../lib/api";
+  import { resolveShortcut, STAGE_KINDS } from "../lib/shortcuts";
   import type { OutputRole, Settings, StageState } from "../lib/types";
 
   const win = getCurrentWebviewWindow();
@@ -77,6 +78,24 @@
     await win.setFullscreen(!(await win.isFullscreen()));
   }
 
+  /**
+   * Se alguém clicar na tela de projeção, o foco fica nela e o teclado
+   * pararia de passar os slides: a tela repassa as teclas da apresentação
+   * para a janela de controle. F11 liga e desliga a tela cheia.
+   */
+  function onKey(e: KeyboardEvent) {
+    if (e.key === "F11") {
+      e.preventDefault();
+      void toggleFullscreen();
+      return;
+    }
+    const action = resolveShortcut(e);
+    if (!action || !STAGE_KINDS.has(action.kind)) return;
+    e.preventDefault();
+    const { key, shiftKey, ctrlKey, metaKey, altKey } = e;
+    void tell("output://key", { key, shiftKey, ctrlKey, metaKey, altKey }).catch(() => {});
+  }
+
   const showVideo = $derived(stage?.video?.targets.includes(label) ?? false);
 
   // A primeira tela do vídeo conta ao controle onde ele está (o controle não
@@ -94,6 +113,8 @@
     void tell("video://position", { position, duration: videoDuration });
   });
 </script>
+
+<svelte:window onkeydown={onKey} />
 
 <div class="output" class:idle onmousemove={wake} ondblclick={toggleFullscreen} role="presentation">
   {#if stage && prefs}

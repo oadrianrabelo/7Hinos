@@ -22,10 +22,8 @@
   import Cover from "../components/Cover.svelte";
   import SceneView from "../components/SceneView.svelte";
   import SlideView from "../components/SlideView.svelte";
-  import { openSetItem, playNow } from "../lib/actions";
+  import { nextUp, openSetItem, playNow } from "../lib/actions";
   import { formatTime } from "../lib/format";
-  import { nextAfter } from "../lib/setlist";
-  import { setlist } from "../lib/state/setlist.svelte";
   import { draw } from "../lib/state/draw.svelte";
   import type { PlayMode } from "../lib/slides";
   import { bible } from "../lib/state/bible.svelte";
@@ -40,12 +38,6 @@
   import { stage } from "../lib/state/stage.svelte";
   import { settings } from "../lib/state/settings.svelte";
   import { video } from "../lib/state/video.svelte";
-
-  let choice = $state<PlayMode>("voice");
-  $effect(() => {
-    const song = player.song;
-    if (song) choice = song.audio ? "voice" : "lyrics";
-  });
 
   let list = $state<HTMLElement>();
   $effect(() => {
@@ -63,9 +55,7 @@
   // Sem nada para mostrar, a prévia mostra o telão (tela de espera, preta...).
   const showStage = $derived(onScreen || (!previewSlide && !isLive));
   // O próximo depois do que foi aberto pela programação; sem isso, depois do hino do painel.
-  const nextInSetlist = $derived(
-    setlist.next ?? (player.song ? nextAfter(setlist.items, { kind: "song", id: player.song.id, title: "" }) : null),
-  );
+  const nextInSetlist = $derived(nextUp());
   const progress = $derived(player.duration ? (player.time / player.duration) * 100 : 0);
 
   // Cronômetro do púlpito: aparece aqui enquanto existir, para nunca ficar
@@ -118,7 +108,7 @@
 
   {#if live.source === "deck" && decks.deck}
     <div class="bible-live">
-      <h3 class="truncate">{decks.deck.title} · {decks.index + 1}/{decks.deck.pages.length}</h3>
+      <h3 class="truncate" title={decks.deck.title}>{decks.deck.title} · {decks.index + 1}/{decks.deck.pages.length}</h3>
       <div class="buttons">
         <button class="btn btn-lg btn-icon" aria-label="Página anterior" onclick={() => decks.previous()}><ChevronLeft size={20} /></button>
         <button class="btn btn-lg btn-primary" onclick={() => decks.next()}>Próxima <ChevronRight size={18} /></button>
@@ -150,7 +140,7 @@
 
   {#if onBible}
     <div class="bible-live">
-      <h3 class="truncate">{bible.slide?.aux}</h3>
+      <h3 class="truncate" title={bible.slide?.aux ?? ""}>{bible.slide?.aux}</h3>
       <div class="buttons">
         <button class="btn btn-lg btn-icon" aria-label="Versículo anterior" onclick={() => bible.previous()}><ChevronLeft size={20} /></button>
         <button class="btn btn-lg btn-primary" onclick={() => bible.next()}>Próximo <ChevronRight size={18} /></button>
@@ -211,7 +201,7 @@
       </span>
       <button class="btn btn-plain btn-icon" aria-label="Descartar" title="Descartar" onclick={() => (player.queued = null)}><X size={15} /></button>
       <button class="btn btn-plain" title="Encerra o atual e abre no painel, sem projetar" onclick={() => player.openQueued()}>Abrir</button>
-      <button class="btn btn-live" title="Encerra o atual e já projeta este" onclick={() => player.startQueued()}><Play size={14} fill="currentColor" /> Já</button>
+      <button class="btn btn-live" title="Encerra o atual e já projeta este (F5)" onclick={() => player.startQueued()}><Play size={14} fill="currentColor" /> Já</button>
     </div>
   {/if}
 
@@ -251,9 +241,10 @@
         <div class="segmented">
           {#each modes as [value, label] (value)}
             <button
-              aria-pressed={choice === value}
-              disabled={(value === "voice" && !song.audio) || (value === "playback" && !song.instrumental)}
-              onclick={() => (choice = value)}>{label}</button
+              aria-pressed={player.choice === value}
+              disabled={!player.canUse(value)}
+              title="{label} ({value === 'voice' ? 'V' : value === 'playback' ? 'P' : 'L'})"
+              onclick={() => player.choose(value)}>{label}</button
             >
           {/each}
         </div>
@@ -264,19 +255,19 @@
             <button
               class="btn btn-lg btn-primary"
               onclick={() => {
-                const mode = choice;
+                const mode = player.choice;
                 video.queue(song.title, () => void player.start(mode));
               }}
             >
               <ListEnd size={18} /> Depois do vídeo
             </button>
             {/if}
-            <button class="btn btn-lg" onclick={() => { video.after = null; video.stop(); void player.start(choice); }}>
+            <button class="btn btn-lg" title="Agora (F5)" onclick={() => { video.after = null; video.stop(); void player.start(player.choice); }}>
               <Presentation size={18} /> Agora
             </button>
           </div>
         {:else}
-          <button class="btn btn-live btn-lg" onclick={() => player.start(choice)}>
+          <button class="btn btn-live btn-lg" title="Projetar (F5)" onclick={() => player.start(player.choice)}>
             <Presentation size={18} /> Projetar
           </button>
         {/if}
@@ -300,19 +291,19 @@
           </div>
         {/if}
         <div class="buttons">
-          <button class="btn btn-lg btn-icon" aria-label="Slide anterior" onclick={() => player.previous()}><ChevronLeft size={20} /></button>
+          <button class="btn btn-lg btn-icon" aria-label="Slide anterior" title="Slide anterior (←)" onclick={() => player.previous()}><ChevronLeft size={20} /></button>
           {#if player.hasAudio}
-            <button class="btn btn-primary btn-lg btn-icon play" aria-label={player.playing ? "Pausar" : "Tocar"} onclick={() => player.togglePlay()}>
+            <button class="btn btn-primary btn-lg btn-icon play" aria-label={player.playing ? "Pausar" : "Tocar"} title="{player.playing ? 'Pausar' : 'Tocar'} (Espaço)" onclick={() => player.togglePlay()}>
               {#if player.loading}<LoaderCircle size={20} class="spin" />
               {:else if player.playing}<Pause size={20} fill="currentColor" />
               {:else}<Play size={20} fill="currentColor" />{/if}
             </button>
           {/if}
-          <button class="btn btn-lg btn-icon" aria-label="Próximo slide" onclick={() => player.next()}><ChevronRight size={20} /></button>
+          <button class="btn btn-lg btn-icon" aria-label="Próximo slide" title="Próximo slide (→)" onclick={() => player.next()}><ChevronRight size={20} /></button>
           <button class="btn btn-lg btn-icon" class:on={player.blackout} aria-label="Tela preta" title="Tela preta (B)" onclick={() => player.toggleBlackout()}>
             <SunMoon size={18} />
           </button>
-          <button class="btn btn-lg btn-icon" aria-label="Encerrar" title="Encerrar" onclick={() => player.stop()}><Square size={16} /></button>
+          <button class="btn btn-lg btn-icon" aria-label="Encerrar" title="Encerrar (Esc duas vezes)" onclick={() => player.stop()}><Square size={16} /></button>
         </div>
         {#if player.hasAudio}
           <label class="volume">
@@ -365,7 +356,7 @@
         <span class="truncate block">{nextInSetlist.title}</span>
         {#if nextInSetlist.note}<span class="truncate block subtle">{nextInSetlist.note}</span>{/if}
       </span>
-      <button class="btn" onclick={() => nextInSetlist && openSetItem(nextInSetlist)}>
+      <button class="btn" title="Atalho: N" onclick={() => nextInSetlist && openSetItem(nextInSetlist)}>
         {nextInSetlist.kind === "song" || nextInSetlist.kind === "deck" ? "Abrir" : nextInSetlist.kind === "part" ? "Começar" : "Exibir"}
       </button>
     </div>
@@ -382,7 +373,8 @@
   .stage {
     display: flex;
     flex-direction: column;
-    width: 23rem;
+    /* Em monitor pequeno o painel encolhe, para sobrar espaço às páginas. */
+    width: clamp(18rem, 28vw, 23rem);
     flex: none;
     min-height: 0;
     background: var(--sidebar);
@@ -424,6 +416,17 @@
     align-items: center;
     gap: 0.6rem;
     padding: 1rem;
+  }
+
+  /* Título comprido (lição, livro) não sai do painel: corta com reticências. */
+  .bible-live h3 {
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .bible-live .buttons {
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .video-strip {

@@ -121,6 +121,7 @@ export const ARTICLES: Article[] = [
       "Seta para a direita ou para baixo: próxima. Para a esquerda ou para cima: anterior.",
       "Ou clique direto na estrofe, na lista do painel da direita.",
       "Passadores de slide (aquele controle de apresentação) também funcionam.",
+      "Home vai para o primeiro slide e End para o último.",
     ],
     keywords: ["proximo", "voltar", "avancar", "seta", "passador", "controle", "slide", "estrofe", "verso", "refrao"],
     category: "Hinos",
@@ -128,9 +129,31 @@ export const ARTICLES: Article[] = [
   {
     id: "tela-preta",
     title: "Deixar o telão preto por um momento",
-    summary: "Esconde a letra sem parar a música.",
-    steps: ["Aperte a tecla B (ou o ponto) no teclado.", "Ou clique no botão do sol e da lua, ao lado de Projetar.", "Aperte de novo para voltar."],
+    summary: "Esconde a letra sem parar a música, até você mandar voltar.",
+    steps: [
+      "Aperte a tecla B (ou o ponto) no teclado.",
+      "Ou clique no botão do sol e da lua, ao lado de Projetar.",
+      "O telão fica preto mesmo quando a música passa para a próxima estrofe. No painel a letra continua andando, mais apagada.",
+      "Aperte de novo para voltar: aparece a estrofe em que a música está.",
+    ],
     keywords: ["apagar", "esconder", "escuro", "preto", "sumir", "blackout", "tirar"],
+    category: "Hinos",
+  },
+  {
+    id: "atalhos",
+    title: "Conduzir o culto só com o teclado",
+    summary: "Buscar, projetar, passar, escurecer e encerrar sem tocar no mouse.",
+    steps: [
+      "Digite o número do hino em qualquer lugar e aperte Enter: ele começa a tocar.",
+      "Antes de projetar, V escolhe Cantado, P Playback e L Só letra; F5 projeta o hino do painel.",
+      "Setas passam os slides, Espaço toca ou pausa, B deixa a tela preta até apertar de novo.",
+      "N abre o próximo do Culto de hoje. Esc duas vezes encerra o que está no telão, com a música baixando aos poucos.",
+      "Ctrl + e Ctrl − deixam a letra do telão maior ou menor na hora. R recomeça o hino do início.",
+      "Quando um hino acaba, o próximo do Culto de hoje já fica pronto como Próximo: aperte F5 para começar.",
+      "Tab anda pelos botões (o que está em foco fica com uma borda) e Enter aperta o botão.",
+      "Aperte ? a qualquer hora para ver a lista completa de atalhos.",
+    ],
+    keywords: ["atalho", "atalhos", "teclado", "tecla", "sem mouse", "mouse", "tab", "enter", "f5", "esc"],
     category: "Hinos",
   },
   {
@@ -139,7 +162,8 @@ export const ARTICLES: Article[] = [
     summary: "Clique duplo no hino da fila troca imediatamente.",
     steps: [
       "Com um hino tocando, dê clique duplo em outro: ele fica como Próximo.",
-      "Dê clique duplo de novo nele (ou clique em Já) para trocar na hora.",
+      "Dê clique duplo de novo nele (ou clique em Já, ou aperte F5) para trocar na hora.",
+      "Pelo teclado: busque o número, aperte Enter para deixar como Próximo e Enter de novo para trocar.",
       "No Culto de hoje, clique duplo num hino já começa ele direto.",
     ],
     keywords: ["mudar", "outro hino", "fila", "proximo", "interromper", "parar e tocar"],
@@ -452,6 +476,20 @@ export const ARTICLES: Article[] = [
   },
 
   // Problemas
+  {
+    id: "mouse-clique-duplo",
+    title: "O mouse está dando clique duplo sozinho",
+    summary: "Ligue a proteção para mouse com defeito e use o teclado para tocar hinos.",
+    steps: [
+      "Abra Ajustes e desça até Este computador.",
+      "Ligue Mouse com defeito (clique duplo sozinho). Vale só neste computador.",
+      "Um clique não vira mais dois, e o clique duplo deixa de tocar ou trocar hinos sem querer.",
+      "Para tocar, use Enter na busca, F5 ou o botão Projetar. Aperte ? para ver todos os atalhos.",
+    ],
+    keywords: ["mouse", "clique duplo", "clicando sozinho", "dois cliques", "mouse com defeito", "mouse estragado", "clica duas vezes", "troca sozinho", "toca sozinho"],
+    category: "Problemas",
+    route: { name: "settings" },
+  },
   {
     id: "travando",
     title: "O vídeo ou a troca de letra está travando",

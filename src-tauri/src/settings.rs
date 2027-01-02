@@ -457,7 +457,7 @@ impl Settings {
 
     /// Mantém valores dentro do que a interface sabe mostrar.
     fn sanitized(mut self) -> Self {
-        self.ui_scale = self.ui_scale.clamp(0.8, 1.6);
+        self.ui_scale = self.ui_scale.clamp(0.6, 1.6);
         self.slide.text_scale = self.slide.text_scale.clamp(0.6, 1.6);
         self.slide.transition_ms = self.slide.transition_ms.min(2_000);
         self.recent.truncate(RECENT_LIMIT);
@@ -617,6 +617,16 @@ mod tests {
             }
         );
         assert_eq!(s.mode, UiMode::Full);
+    }
+
+    #[test]
+    fn ui_scale_goes_down_to_sixty_percent() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        std::fs::write(&path, r#"{ "uiScale": 0.6 }"#).unwrap();
+        assert_eq!(SettingsStore::load(path.clone()).get().ui_scale, 0.6);
+        std::fs::write(&path, r#"{ "uiScale": 0.1 }"#).unwrap();
+        assert_eq!(SettingsStore::load(path).get().ui_scale, 0.6);
     }
 
     #[test]

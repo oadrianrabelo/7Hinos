@@ -332,9 +332,10 @@ class Decks {
       if (video.state) video.stop();
       live.claim("deck");
       this.live = true;
+      this.blackout = false;
       void outputs.ensureOpen();
     }
-    this.blackout = false;
+    // Com a tela preta ligada, trocar de página só prepara a próxima.
     this.#push();
   }
 
@@ -386,6 +387,12 @@ class Decks {
     },
     next: () => this.next(),
     previous: () => this.previous(),
+    first: () => {
+      if (this.live) this.show(0);
+    },
+    last: () => {
+      if (this.live && this.deck) this.show(this.deck.pages.length - 1);
+    },
     toggleBlackout: () => this.toggleBlackout(),
   };
 }

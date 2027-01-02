@@ -5,6 +5,8 @@ import type { SongSummary } from "../types";
 
 class SearchSelection {
   selected = $state<SongSummary | null>(null);
+  /** Modo simples: o número digitado fora da busca, para a busca do início começar com ele. */
+  draft = $state<string | null>(null);
 }
 
 export const searchSelection = new SearchSelection();

@@ -210,11 +210,15 @@
 </script>
 
 <svelte:window
-  onkeydown={(e) => {
+  onkeydowncapture={(e) => {
     if (e.key !== "Escape" || (e.target as HTMLElement)?.closest("input, textarea, select")) return;
-    // Esc solta a ferramenta; de novo, tira zoom e foco.
+    // Esc solta a ferramenta; de novo, tira zoom e foco. Só quando não há
+    // nada disso o Esc chega ao atalho de encerrar a apresentação.
     if (decks.tool !== "none") pick("none");
     else if (decks.zoom || decks.spotlight) (decks.setZoom(null), decks.setSpotlight(null));
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
   }}
 />
 

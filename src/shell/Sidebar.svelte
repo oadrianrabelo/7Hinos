@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { BookMarked, BookOpen, CalendarDays, CircleHelp, Clock, Dices, Film, Heart, House, Library, ListMusic, Megaphone, MonitorPlay, Presentation, Music4, Settings } from "@lucide/svelte";
+  import { BookMarked, BookOpen, CalendarDays, CircleHelp, Clock, Dices, Film, Heart, House, Keyboard, Library, ListMusic, Megaphone, MonitorPlay, Presentation, Music4, Settings } from "@lucide/svelte";
   import SearchField from "../components/SearchField.svelte";
   import { playSong } from "../lib/actions";
   import { api } from "../lib/api";
@@ -7,6 +7,8 @@
   import { outputs } from "../lib/state/outputs.svelte";
   import { searchSelection } from "../lib/state/search.svelte";
   import { setlist } from "../lib/state/setlist.svelte";
+  import { keyboard } from "../lib/state/keyboard.svelte";
+  import { SECTION_KEYS } from "../lib/shortcuts";
 
   let query = $state("");
   let search: SearchField;
@@ -22,9 +24,17 @@
   /** Enter na busca: toca a música escolhida na lista (de início, a primeira). */
   async function onSubmit(value: string) {
     if (!value.trim()) return;
-    if (searchSelection.selected) return playSong(searchSelection.selected);
-    const [first] = await api.search(value);
-    if (first) await playSong(first);
+    const song = searchSelection.selected ?? (await api.search(value))[0];
+    if (!song) return;
+    // Sai da busca para as setas, o espaço e o B irem direto para a apresentação.
+    search?.blur();
+    await playSong(song);
+  }
+
+  /** Atalho Ctrl+N de cada seção, se tiver. */
+  function hint(route: Route["name"]) {
+    const i = (SECTION_KEYS as readonly string[]).indexOf(route);
+    return i >= 0 ? `Ctrl+${i + 1}` : undefined;
   }
 
   const items = [
@@ -67,7 +77,7 @@
   <ul>
     {#each items as item (item.label)}
       <li>
-        <button class="item" class:active={section === item.route.name} data-tour={item.route.name} onclick={() => nav.reset(item.route)}>
+        <button class="item" class:active={section === item.route.name} data-tour={item.route.name} title={hint(item.route.name) && `${item.label} (${hint(item.route.name)})`} onclick={() => nav.reset(item.route)}>
           <item.icon size={17} />
           {item.label}
           {#if item.route.name === "setlist" && setlist.items.length}
@@ -100,6 +110,13 @@
         Ajuda
       </button>
     </li>
+    <li>
+      <button class="item" title="Atalhos do teclado (?)" onclick={() => (keyboard.helpOpen = true)}>
+        <Keyboard size={17} />
+        Atalhos
+        <kbd class="key">?</kbd>
+      </button>
+    </li>
   </ul>
 </nav>
 
@@ -107,7 +124,7 @@
   .sidebar {
     display: flex;
     flex-direction: column;
-    width: 14.5rem;
+    width: clamp(12rem, 17vw, 14.5rem);
     flex: none;
     padding: 0 0.75rem 0.9rem;
     background: var(--sidebar);
@@ -195,6 +212,15 @@
     font-size: 0.72rem;
     font-weight: 700;
     text-align: center;
+  }
+
+  .key {
+    margin-left: auto;
+    padding: 0 0.35rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-s);
+    font: 600 0.72rem var(--font-ui);
+    color: var(--text-2);
   }
 
   .dot {

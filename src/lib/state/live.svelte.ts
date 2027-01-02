@@ -8,6 +8,8 @@ export interface Presenter {
   previous(): void;
   toggleBlackout(): void;
   togglePlay?(): void;
+  first?(): void;
+  last?(): void;
 }
 
 export type Source = "song" | "bible" | "text" | "clock" | "deck" | "draw";

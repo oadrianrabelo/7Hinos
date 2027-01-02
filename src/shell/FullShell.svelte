@@ -63,6 +63,13 @@
     padding: 0.25rem 2rem 2.5rem;
   }
 
+  /* Janela estreita (monitor pequeno): menos margem, mais espaço para o conteúdo. */
+  @media (max-width: 1100px) {
+    .page {
+      padding: 0.25rem 1rem 2rem;
+    }
+  }
+
   /* Em telas largas o conteúdo fica no meio, não colado na barra lateral. */
   .content {
     max-width: 76rem;

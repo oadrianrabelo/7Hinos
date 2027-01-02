@@ -1,16 +1,22 @@
 // Ações de alto nível compartilhadas pelas páginas, para que cada modo de
 // interface decida o que "escolher uma música" significa.
 
+import { bible } from "./state/bible.svelte";
 import { decks } from "./state/decks.svelte";
+import { draw } from "./state/draw.svelte";
+import { live } from "./state/live.svelte";
 import { nav } from "./state/nav.svelte";
 import { toasts } from "./state/toasts.svelte";
 import { outputs } from "./state/outputs.svelte";
 import { player } from "./state/player.svelte";
+import { screen } from "./state/screen.svelte";
 import { settings } from "./state/settings.svelte";
 import { setlist } from "./state/setlist.svelte";
 import { video } from "./state/video.svelte";
 import type { SetItem, SongSummary, VideoItem } from "./types";
 import { resolveVideo } from "./videoTags";
+import { nextAfter } from "./setlist";
+import { nextTextScale } from "./shortcuts";
 
 /** Modo simples abre a página da música; o completo carrega no painel. */
 export function selectSong(song: Pick<SongSummary, "id">) {
@@ -29,7 +35,7 @@ export async function playSong(song: Pick<SongSummary, "id">) {
     if (player.queued?.id === song.id) return player.startQueued();
     const queued = await player.open(song.id);
     if (queued && player.queued?.id === song.id)
-      toasts.show(`“${queued.title}” é o próximo. Clique duplo de novo para trocar já.`, "info", {
+      toasts.show(`“${queued.title}” é o próximo. Enter ou clique duplo de novo (ou F5) trocam já.`, "info", {
         label: "Começar já",
         run: () => void player.startQueued(),
       });
@@ -37,6 +43,56 @@ export async function playSong(song: Pick<SongSummary, "id">) {
   }
   const loaded = await player.open(song.id);
   if (loaded) await player.start(loaded.audio ? "voice" : "lyrics");
+}
+
+/** Há algo no telão que dá para encerrar (hino, Bíblia, aviso, vídeo…)? */
+export function hasLive() {
+  return live.source !== null || video.state !== null;
+}
+
+/** Encerra o que está no telão e volta à tela de espera (Esc duas vezes). */
+export function endLive() {
+  switch (live.source) {
+    case "song":
+      // A música baixa aos poucos, em vez de cortar no meio de uma frase.
+      void player.fadeOut();
+      break;
+    case "bible":
+      bible.stop();
+      break;
+    case "deck":
+      decks.stop();
+      break;
+    case "text":
+    case "clock":
+      screen.rest();
+      break;
+    case "draw":
+      draw.rest();
+      break;
+  }
+  // Um vídeo no telão também sai (e o que esperava por ele não começa).
+  if (video.state) {
+    video.after = null;
+    video.stop();
+  }
+}
+
+/** Letra maior ou menor no telão, na hora (Ctrl + / Ctrl −). */
+export async function nudgeTextScale(delta: number) {
+  const current = settings.current.slide.textScale;
+  const next = nextTextScale(current, delta);
+  if (next === current) {
+    toasts.show(`A letra já está no ${delta > 0 ? "máximo" : "mínimo"} (${Math.round(current * 100)}%).`, "info", undefined, 1800);
+    return;
+  }
+  await settings.saveSlide({ textScale: next });
+  toasts.show(`Letra do telão: ${Math.round(next * 100)}%`, "info", undefined, 1800);
+}
+
+/** O próximo do culto: depois do que foi aberto pela programação; sem isso, depois do hino do painel. */
+export function nextUp(): SetItem | null {
+  return setlist.next ?? (player.song ? nextAfter(setlist.items, { kind: "song", id: player.song.id, title: "" }) : null);
 }
 
 /** Começa agora, mesmo com outra música no ar (duplo clique na programação). */

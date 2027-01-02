@@ -5,11 +5,22 @@
   import { api } from "../lib/api";
   import { selectSong } from "../lib/actions";
   import { nav, type Route } from "../lib/state/nav.svelte";
+  import { searchSelection } from "../lib/state/search.svelte";
   import { setlist } from "../lib/state/setlist.svelte";
   import type { SongSummary } from "../lib/types";
 
   let query = $state("");
   let results = $state<SongSummary[]>([]);
+  let search = $state<SearchField>();
+
+  // Um número digitado em outra tela (ou com o foco fora da busca) começa a busca.
+  $effect(() => {
+    const draft = searchSelection.draft;
+    if (draft === null || !search) return;
+    searchSelection.draft = null;
+    if (draft) query = draft;
+    search.focus(!draft);
+  });
 
   $effect(() => {
     const q = query;
@@ -40,7 +51,7 @@
 
 <div class="home">
   <h1>O que vamos cantar?</h1>
-  <div data-tour="simple-search"><SearchField bind:value={query} large autofocus placeholder="Digite o nome, o número ou um pedaço da letra" onsubmit={() => results[0] && selectSong(results[0])} /></div>
+  <div data-tour="simple-search"><SearchField bind:this={search} bind:value={query} large autofocus placeholder="Digite o nome, o número ou um pedaço da letra" onsubmit={() => results[0] && selectSong(results[0])} /></div>
 
   {#if query.trim()}
     {#if results.length}
