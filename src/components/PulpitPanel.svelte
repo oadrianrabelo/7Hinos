@@ -2,7 +2,7 @@
 <script lang="ts">
   import ResetButton from "./ResetButton.svelte";
   import { MESSAGE_DEFAULTS } from "../lib/defaults";
-  import { Brush, MessageSquareText, Minus, MonitorSpeaker, Pause, Play, Plus, RotateCcw, Send, Timer, X } from "@lucide/svelte";
+  import { Brush, Clock, MessageSquareText, Minus, MonitorSpeaker, Pause, Play, Plus, RotateCcw, Send, Timer, X } from "@lucide/svelte";
   import { fontFamily } from "../lib/fonts";
   import { nav } from "../lib/state/nav.svelte";
   import { settings } from "../lib/state/settings.svelte";
@@ -11,7 +11,8 @@
   import FontPicker from "./FontPicker.svelte";
   import { outputs } from "../lib/state/outputs.svelte";
   import { pulpit } from "../lib/state/pulpit.svelte";
-  import { timerDisplay } from "../lib/timer";
+  import { endClock, msUntilClock, timerDisplay } from "../lib/timer";
+  import { toasts } from "../lib/state/toasts.svelte";
 
   let draft = $state("");
   const quick = ["Faltam 5 minutos", "Pode encerrar", "Mais perto do microfone", "Próximo hino: "];
@@ -63,6 +64,25 @@
     if (!Number.isFinite(minutes) || minutes <= 0 || minutes > 600) return;
     void pulpit.setLimit(Math.round(minutes * 60) * 1000);
     customOpen = false;
+  }
+
+  // "Termina às 10:10": o app calcula quanto falta e já começa a contar.
+  let endOpen = $state(false);
+  let endDraft = $state("");
+  let endError = $state("");
+
+  function applyEnd() {
+    const result = msUntilClock(endDraft, new Date());
+    if ("error" in result) {
+      endError = result.error === "passed" ? "Esse horário já passou hoje. Confira a hora." : "Escreva o horário assim: 10:10.";
+      return;
+    }
+    endError = "";
+    endOpen = false;
+    customOpen = false;
+    void pulpit.restart(Math.round(result.ms / 1000) * 1000);
+    const minutes = Math.round(result.ms / 60_000);
+    toasts.show(`Cronômetro até ${endDraft.trim()}: faltam ${limitText(minutes)}.`, "success", undefined, 3500);
   }
 
   /** Mais ou menos tempo com o cronômetro andando (o pregador pediu mais 5 min). */
@@ -159,13 +179,34 @@
           aria-pressed={isCustom || customOpen}
           onclick={() => {
             customOpen = !customOpen;
+            endOpen = false;
             customDraft = limitMin !== null ? String(limitMin) : "";
           }}
         >
           {isCustom && limitMin !== null ? limitText(limitMin) : "Outro…"}
         </button>
       </div>
+      <button
+        class="btn"
+        type="button"
+        aria-expanded={endOpen}
+        title="Digite a hora de terminar e o app calcula quanto falta"
+        onclick={() => {
+          endOpen = !endOpen;
+          endError = "";
+          if (endOpen) customOpen = false;
+        }}><Clock size={15} /> Termina às…</button
+      >
     </div>
+    {#if endOpen}
+      <form class="line wrap" onsubmit={(e) => (e.preventDefault(), applyEnd())}>
+        <!-- svelte-ignore a11y_autofocus -->
+        <input class="input minutes" bind:value={endDraft} inputmode="numeric" placeholder="10:10" aria-label="Horário de término" autofocus />
+        <span class="muted">horário de terminar <span class="hint-text">(o cronômetro começa já, contando até lá)</span></span>
+        <button class="btn btn-primary" type="submit" disabled={!endDraft.trim()}>Começar</button>
+        {#if endError}<span class="error-text" role="alert">{endError}</span>{/if}
+      </form>
+    {/if}
     {#if customOpen}
       <form class="line" onsubmit={(e) => (e.preventDefault(), applyCustom())}>
         <input class="input minutes" bind:value={customDraft} inputmode="decimal" placeholder="Ex.: 25" aria-label="Minutos" />
@@ -178,6 +219,7 @@
         <span class="clock-label">{shown?.label ?? (limitMin ? "Faltam" : "Tempo")}</span>
         {shown?.text ?? (limitMin ? `${limitMin}:00` : "00:00")}
       </span>
+      {#if timer && endClock(timer, now)}<span class="muted ends">termina às {endClock(timer, now)}</span>{/if}
       <span class="grow"></span>
       {#if limitMin !== null}
         <span class="adjust">
@@ -281,6 +323,15 @@
 
   .minutes {
     width: 6rem;
+  }
+
+  .error-text {
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  .ends {
+    font-size: 0.9rem;
   }
 
   .hint-text {

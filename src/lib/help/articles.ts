@@ -364,9 +364,10 @@ export const ARTICLES: Article[] = [
     steps: [
       "Abra Avisos e relógio → Para o púlpito.",
       "Escolha o tempo (ou Outro… para qualquer tempo) e clique em Começar.",
+      "Sabe só a hora de acabar? Clique em Termina às…, digite a hora (10:10, por exemplo) e Começar: o app calcula quanto falta.",
       "Para tirar, use o botão Tirar no painel da direita.",
     ],
-    keywords: ["cronometro", "tempo", "timer", "pregador", "sermao", "relogio", "faltam", "minutos"],
+    keywords: ["cronometro", "tempo", "timer", "pregador", "sermao", "relogio", "faltam", "minutos", "horario", "termina", "hora de acabar", "ate que horas"],
     category: "Culto",
     route: { name: "screen" },
   },
