@@ -22,11 +22,11 @@
   import { toasts } from "../lib/state/toasts.svelte";
   import { tour } from "../lib/state/tour.svelte";
   import { roster } from "../lib/state/roster.svelte";
-  import { api } from "../lib/api";
+  import { api, on } from "../lib/api";
   import ShortcutsDialog from "../components/ShortcutsDialog.svelte";
   import { endLive, hasLive, nextUp, openSetItem } from "../lib/actions";
   import { clickGuardEnabled, installClickGuard } from "../lib/clickGuard";
-  import { resolveShortcut, STOP_CONFIRM_MS, type ShortcutAction } from "../lib/shortcuts";
+  import { resolveShortcut, STAGE_KINDS, STOP_CONFIRM_MS, type ShortcutAction } from "../lib/shortcuts";
   import { keyboard } from "../lib/state/keyboard.svelte";
   import { searchSelection } from "../lib/state/search.svelte";
   import type { Route } from "../lib/state/nav.svelte";
@@ -120,14 +120,29 @@
       e.preventDefault();
       return;
     }
-    // A lista de atalhos aberta cuida das próprias teclas.
-    if (keyboard.helpOpen && action.kind !== "shortcuts") return;
-    if (action.kind !== "stop") keyboard.cancelStop();
-    if (!run(action)) return;
+    if (!handle(action)) return;
     e.preventDefault();
     // Espaço num botão em foco tocaria/pausaria e ainda apertaria o botão.
     if (e.key === " ") swallowSpaceUp = true;
   }
+
+  /** Passa pelo "Esc de novo" e pela lista de atalhos aberta antes de executar. */
+  function handle(action: ShortcutAction): boolean {
+    // A lista de atalhos aberta cuida das próprias teclas.
+    if (keyboard.helpOpen && action.kind !== "shortcuts") return false;
+    if (action.kind !== "stop") keyboard.cancelStop();
+    return run(action);
+  }
+
+  // Teclas apertadas com o foco numa tela de projeção (ver Output.svelte).
+  onMount(() => {
+    const stop = on("output://key", (key) => {
+      if (!ready || needsOnboarding) return;
+      const action = resolveShortcut(key);
+      if (action && STAGE_KINDS.has(action.kind)) handle(action);
+    }).catch(() => null);
+    return () => void stop.then((unlisten) => unlisten?.());
+  });
 
   function onKeyUp(e: KeyboardEvent) {
     if (e.key === " " && swallowSpaceUp) {
@@ -186,6 +201,11 @@
         presenter.last();
         return true;
       case "togglePlay":
+        // Um vídeo no telão fica por cima de tudo: o Espaço é dele.
+        if (video.state) {
+          video.toggle();
+          return true;
+        }
         if (!presenter?.togglePlay) return false;
         presenter.togglePlay();
         return true;

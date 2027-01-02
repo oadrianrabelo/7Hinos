@@ -156,6 +156,8 @@ export interface Events {
   "video://position": { position: number; duration: number };
   /** Um comando do celular (próximo, anterior, tela preta, hino pelo número…). */
   "remote://command": { action: string; index?: number; query?: string };
+  /** Uma tecla apertada com o foco numa tela de projeção, repassada ao controle. */
+  "output://key": { key: string; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean };
   "package://progress": { done: number; total: number };
   "bible://progress": { phase: "download" | "install"; done: number; total: number };
 }

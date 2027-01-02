@@ -208,7 +208,8 @@ class Player {
 
   togglePlay() {
     if (!this.live || !this.hasAudio) return;
-    if (audio.paused) void audio.play();
+    // Se o play falhar, o evento "error" do elemento já avisa a pessoa.
+    if (audio.paused) void audio.play().catch(() => {});
     else audio.pause();
   }
 

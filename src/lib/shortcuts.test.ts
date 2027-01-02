@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SECTION_KEYS, SHORTCUT_GROUPS, resolveShortcut } from "./shortcuts";
+import { SECTION_KEYS, SHORTCUT_GROUPS, STAGE_KINDS, resolveShortcut } from "./shortcuts";
 
 describe("resolveShortcut", () => {
   it("passa os slides com setas e com o passador", () => {
@@ -58,5 +58,20 @@ describe("resolveShortcut", () => {
         expect(item.label.trim()).not.toBe("");
       }
     }
+  });
+});
+
+describe("teclas na tela de projeção", () => {
+  it("repassa só o que é da apresentação", () => {
+    const forwarded = (key: string) => {
+      const action = resolveShortcut({ key });
+      return !!action && STAGE_KINDS.has(action.kind);
+    };
+    expect(forwarded("ArrowRight")).toBe(true);
+    expect(forwarded("b")).toBe(true);
+    expect(forwarded("Escape")).toBe(true);
+    // Números e a busca ficam só na janela de controle.
+    expect(forwarded("4")).toBe(false);
+    expect(forwarded("/")).toBe(false);
   });
 });

@@ -68,11 +68,11 @@ export function endLive() {
     case "draw":
       draw.rest();
       break;
-    default:
-      if (video.state) {
-        video.after = null;
-        video.stop();
-      }
+  }
+  // Um vídeo no telão também sai (e o que esperava por ele não começa).
+  if (video.state) {
+    video.after = null;
+    video.stop();
   }
 }
 

@@ -34,6 +34,24 @@ export interface KeyLike {
 /** Seções da barra lateral, na mesma ordem: Ctrl+1 é a primeira. */
 export const SECTION_KEYS = ["home", "setlist", "roster", "hymnal", "bible", "decks", "screen", "draw", "collections"] as const satisfies readonly Route["name"][];
 
+/**
+ * Atalhos que também valem com o foco numa tela de projeção (alguém clicou
+ * nela sem querer): a tela repassa a tecla à janela de controle.
+ */
+export const STAGE_KINDS: ReadonlySet<ShortcutAction["kind"]> = new Set([
+  "next",
+  "previous",
+  "first",
+  "last",
+  "togglePlay",
+  "blackout",
+  "stop",
+  "seek",
+  "volume",
+  "project",
+  "openNext",
+]);
+
 /** Passo do volume a cada + ou −. */
 export const VOLUME_STEP = 0.1;
 /** Segundos que Shift + seta avança ou volta na música. */
@@ -138,7 +156,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["→", "↓", "PgDn"], label: "Próximo slide (passador também funciona)" },
       { keys: ["←", "↑", "PgUp"], label: "Slide anterior" },
       { keys: ["Home", "End"], label: "Primeiro ou último slide" },
-      { keys: ["Espaço"], label: "Tocar ou pausar a música" },
+      { keys: ["Espaço"], label: "Tocar ou pausar a música (ou o vídeo no telão)" },
       { keys: ["B"], label: "Tela preta, até apertar de novo (ou ponto)" },
       { keys: ["Shift+←", "Shift+→"], label: `Voltar ou avançar ${SEEK_STEP} segundos na música` },
       { keys: ["+", "−"], label: "Volume" },
@@ -151,6 +169,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["Tab"], label: "Próximo botão (Shift+Tab volta); Enter aperta o botão" },
       { keys: ["Ctrl+1 … 9"], label: "Seções da barra lateral, de Início a Coletâneas", fullOnly: true },
       { keys: ["Alt+←"], label: "Voltar à página anterior" },
+      { keys: ["F11"], label: "Com o foco na tela de projeção: tela cheia. Os atalhos da apresentação valem lá também" },
       { keys: ["F1"], label: "Ajuda" },
       { keys: ["?"], label: "Esta lista de atalhos" },
     ],

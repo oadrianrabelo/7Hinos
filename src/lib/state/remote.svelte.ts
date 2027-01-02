@@ -2,7 +2,7 @@
 // conta ao celular o que está no ar. A lógica toda continua aqui na janela de
 // controle; o celular só aperta botões.
 
-import { openSetItem } from "../actions";
+import { endLive, openSetItem } from "../actions";
 import { api, on } from "../api";
 import { bible } from "./bible.svelte";
 import { decks } from "./decks.svelte";
@@ -52,8 +52,8 @@ class RemoteControl {
       case "togglePlay":
         return presenter?.togglePlay?.();
       case "stop":
-        if (video.state) video.stop();
-        return presenter?.stop();
+        // Encerra de verdade (avisos, relógio e PDF não limpavam o telão só com stop()).
+        return endLive();
       case "goto":
         if (command.index === undefined) return;
         if (live.source === "deck") return decks.show(command.index);
