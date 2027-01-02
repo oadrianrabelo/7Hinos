@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.0](https://github.com/oadrianrabelo/7Hinos/compare/v1.13.0...v1.14.0) (2027-01-02)
+
+
+### ✨ Novas Funcionalidades
+
+* tela preta que fica, culto todo pelo teclado e proteção para mouse com defeito ([#88](https://github.com/oadrianrabelo/7Hinos/issues/88)) ([9ff67a2](https://github.com/oadrianrabelo/7Hinos/commit/9ff67a2c0c23b8456f16e013d5d79904c260d6cf))
+
 ## [1.13.0](https://github.com/oadrianrabelo/7Hinos/compare/v1.12.0...v1.13.0) (2026-12-04)
 
 
