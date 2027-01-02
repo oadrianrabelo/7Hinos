@@ -18,10 +18,16 @@ class Player {
   /** Música escolhida durante uma apresentação, esperando a vez. */
   queued = $state<Song | null>(null);
   mode = $state<PlayMode>("voice");
+  /** O modo escolhido no painel para quando apertar Projetar (ou F5). */
+  choice = $state<PlayMode>("voice");
   index = $state(0);
   /** A música está no palco (as telas mostram os slides). */
   live = $state(false);
-  /** Tela preta temporária, sem parar a música. */
+  /**
+   * Tela preta sem parar a música. Fica até a pessoa desligar: a troca de
+   * slide (sozinha, com o áudio, ou pelas setas) só muda o que vai aparecer
+   * quando a tela voltar.
+   */
   blackout = $state(false);
   playing = $state(false);
   loading = $state(false);
@@ -130,6 +136,19 @@ class Player {
     this.queued = null;
     this.index = 0;
     this.mode = song.audio ? "voice" : "lyrics";
+    this.choice = this.mode;
+  }
+
+  /** Se o modo dá para usar com a música do painel (tem áudio, tem playback). */
+  canUse(mode: PlayMode) {
+    const song = this.song;
+    if (!song) return false;
+    return mode === "voice" ? !!song.audio : mode === "playback" ? !!song.instrumental : true;
+  }
+
+  /** Troca o modo escolhido, se der (antes de projetar). */
+  choose(mode: PlayMode) {
+    if (!this.live && this.canUse(mode)) this.choice = mode;
   }
 
   /** Começa a apresentação no modo escolhido. */
@@ -207,6 +226,14 @@ class Player {
     this.go(this.index - 1);
   }
 
+  first() {
+    this.go(0);
+  }
+
+  last() {
+    this.go((this.song?.slides.length ?? 1) - 1);
+  }
+
   /** Vai para um slide. Com áudio sincronizado, a música acompanha. */
   go(index: number) {
     const song = this.song;
@@ -221,14 +248,19 @@ class Player {
       audio.currentTime = time / 1000 + 0.05;
     }
     this.index = target;
-    this.blackout = false;
-    this.#push();
+    if (!this.blackout) this.#push();
   }
 
   seek(seconds: number) {
     if (!this.hasAudio) return;
     audio.currentTime = Math.max(0, Math.min(seconds, this.duration || seconds));
     this.#sync();
+  }
+
+  /** Avança (ou volta, com negativo) alguns segundos na música. */
+  seekBy(seconds: number) {
+    if (!this.live) return;
+    this.seek(audio.currentTime + seconds);
   }
 
   setVolume(volume: number) {
@@ -250,8 +282,8 @@ class Player {
     const index = slideIndexAt(this.#times, audio.currentTime * 1000);
     if (index !== null && index !== this.index) {
       this.index = index;
-      this.blackout = false;
-      this.#push();
+      // Com a tela preta ligada, o telão continua preto.
+      if (!this.blackout) this.#push();
     }
   }
 
