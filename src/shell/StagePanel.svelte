@@ -108,7 +108,7 @@
 
   {#if live.source === "deck" && decks.deck}
     <div class="bible-live">
-      <h3 class="truncate">{decks.deck.title} · {decks.index + 1}/{decks.deck.pages.length}</h3>
+      <h3 class="truncate" title={decks.deck.title}>{decks.deck.title} · {decks.index + 1}/{decks.deck.pages.length}</h3>
       <div class="buttons">
         <button class="btn btn-lg btn-icon" aria-label="Página anterior" onclick={() => decks.previous()}><ChevronLeft size={20} /></button>
         <button class="btn btn-lg btn-primary" onclick={() => decks.next()}>Próxima <ChevronRight size={18} /></button>
@@ -140,7 +140,7 @@
 
   {#if onBible}
     <div class="bible-live">
-      <h3 class="truncate">{bible.slide?.aux}</h3>
+      <h3 class="truncate" title={bible.slide?.aux ?? ""}>{bible.slide?.aux}</h3>
       <div class="buttons">
         <button class="btn btn-lg btn-icon" aria-label="Versículo anterior" onclick={() => bible.previous()}><ChevronLeft size={20} /></button>
         <button class="btn btn-lg btn-primary" onclick={() => bible.next()}>Próximo <ChevronRight size={18} /></button>
@@ -373,7 +373,8 @@
   .stage {
     display: flex;
     flex-direction: column;
-    width: 23rem;
+    /* Em monitor pequeno o painel encolhe, para sobrar espaço às páginas. */
+    width: clamp(18rem, 28vw, 23rem);
     flex: none;
     min-height: 0;
     background: var(--sidebar);
@@ -415,6 +416,17 @@
     align-items: center;
     gap: 0.6rem;
     padding: 1rem;
+  }
+
+  /* Título comprido (lição, livro) não sai do painel: corta com reticências. */
+  .bible-live h3 {
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .bible-live .buttons {
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .video-strip {

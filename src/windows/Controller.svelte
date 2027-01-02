@@ -77,7 +77,9 @@
     if (!s) return;
     const root = document.documentElement;
     root.dataset.theme = s.theme;
-    const scale = s.mode === "simple" ? Math.max(s.uiScale, 1.15) : s.uiScale;
+    // O modo simples é um pouco maior, mas também acompanha o ajuste (antes
+    // ficava no mínimo em 115%, grande demais em monitor pequeno).
+    const scale = s.mode === "simple" ? s.uiScale * 1.15 : s.uiScale;
     root.style.setProperty("--scale", String(scale));
   });
 

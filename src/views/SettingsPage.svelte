@@ -60,7 +60,11 @@
     { value: "full", title: "Completo", detail: "Biblioteca, painel de projeção ao lado e atalhos de teclado.", icon: LayoutGrid },
   ];
   const themes: [Theme, string][] = [["system", "Automático"], ["light", "Claro"], ["dark", "Escuro"]];
-  const sizes: [number, string][] = [[1, "Normal"], [1.2, "Grande"], [1.4, "Muito grande"]];
+  // Tamanho da interface: de 60% (monitor pequeno, resolução baixa) a 160%.
+  const UI_MIN = 0.6;
+  const UI_MAX = 1.6;
+  const sizes: [number, string][] = [[0.8, "Pequeno"], [1, "Normal"], [1.2, "Grande"], [1.4, "Muito grande"]];
+  const setUiScale = (value: number) => settings.save({ uiScale: Math.min(UI_MAX, Math.max(UI_MIN, Math.round(value * 100) / 100)) });
   const transitions: [number, string][] = [[0, "Nenhuma"], [450, "Suave"], [900, "Lenta"]];
   const langs: [Lang, string][] = [["pt", "Português"], ["es", "Español"]];
 
@@ -161,12 +165,30 @@
         </div>
       </div>
       <div class="row">
-        <span class="grow">Tamanho do texto e dos botões</span>
+        <span class="grow">
+          Tamanho do texto e dos botões
+          <span class="muted block">Em monitor pequeno ou de resolução baixa, diminua até tudo caber. Só muda esta janela, não o telão.</span>
+        </span>
         <div class="segmented">
           {#each sizes as [value, label] (value)}
-            <button aria-pressed={Math.abs(s.uiScale - value) < 0.01} onclick={() => settings.save({ uiScale: value })}>{label}</button>
+            <button aria-pressed={Math.abs(s.uiScale - value) < 0.01} onclick={() => setUiScale(value)}>{label}</button>
           {/each}
         </div>
+      </div>
+      <div class="row">
+        <span class="grow">Ajuste fino: {Math.round(s.uiScale * 100)}%</span>
+        <button class="btn btn-icon" aria-label="Diminuir a interface" title="Diminuir" disabled={s.uiScale <= UI_MIN} onclick={() => setUiScale(s.uiScale - 0.05)}>−</button>
+        <input
+          type="range"
+          min={UI_MIN}
+          max={UI_MAX}
+          step="0.05"
+          value={s.uiScale}
+          style:--progress="{((s.uiScale - UI_MIN) / (UI_MAX - UI_MIN)) * 100}%"
+          onchange={(e) => setUiScale(Number(e.currentTarget.value))}
+          aria-label="Tamanho da interface"
+        />
+        <button class="btn btn-icon" aria-label="Aumentar a interface" title="Aumentar" disabled={s.uiScale >= UI_MAX} onclick={() => setUiScale(s.uiScale + 0.05)}>+</button>
       </div>
     </div>
   </section>

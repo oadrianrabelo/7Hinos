@@ -124,7 +124,7 @@
   .sidebar {
     display: flex;
     flex-direction: column;
-    width: 14.5rem;
+    width: clamp(12rem, 17vw, 14.5rem);
     flex: none;
     padding: 0 0.75rem 0.9rem;
     background: var(--sidebar);
