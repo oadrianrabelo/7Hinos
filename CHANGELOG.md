@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/oadrianrabelo/7Hinos/compare/v1.14.0...v1.15.0) (2027-01-02)
+
+
+### ✨ Novas Funcionalidades
+
+* cronômetro termina às, procurar atualização e contrato sem alarme falso ([#90](https://github.com/oadrianrabelo/7Hinos/issues/90)) ([a59e43d](https://github.com/oadrianrabelo/7Hinos/commit/a59e43d26dfa6c1dec4a786b539cedbf2e0e5d6b)), refs [#72](https://github.com/oadrianrabelo/7Hinos/issues/72)
+
 ## [1.14.0](https://github.com/oadrianrabelo/7Hinos/compare/v1.13.0...v1.14.0) (2027-01-02)
 
 
