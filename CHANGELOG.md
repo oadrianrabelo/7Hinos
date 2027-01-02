@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.1](https://github.com/oadrianrabelo/7Hinos/compare/v1.15.0...v1.15.1) (2027-01-02)
+
+
+### 🐛 Correções
+
+* telão não fica pendente ao encerrar e sem o encerrar suave ([#92](https://github.com/oadrianrabelo/7Hinos/issues/92)) ([fbde8ab](https://github.com/oadrianrabelo/7Hinos/commit/fbde8abda16d80f58354449b3a6e7b94cf864255))
+
 ## [1.15.0](https://github.com/oadrianrabelo/7Hinos/compare/v1.14.0...v1.15.0) (2027-01-02)
 
 
