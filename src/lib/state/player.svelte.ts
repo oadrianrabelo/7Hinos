@@ -10,10 +10,6 @@ import { outputs } from "./outputs.svelte";
 import { toasts } from "./toasts.svelte";
 import { video } from "./video.svelte";
 
-/** Quanto dura a descida do som ao encerrar com Esc. */
-export const FADE_MS = 1800;
-const FADE_STEP_MS = 60;
-
 const audio = new Audio();
 audio.preload = "auto";
 
@@ -34,8 +30,6 @@ class Player {
    */
   blackout = $state(false);
   playing = $state(false);
-  /** A música chegou ao fim (a tela fica preta e o hino continua no palco). */
-  ended = $state(false);
   loading = $state(false);
   time = $state(0);
   duration = $state(0);
@@ -43,7 +37,6 @@ class Player {
 
   #times: (number | null)[] = [];
   #frame = 0;
-  #fade: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
     audio.addEventListener("play", () => {
@@ -172,10 +165,8 @@ class Player {
     this.#times = slideTimes(song.slides, this.mode);
     this.index = 0;
     live.claim("song");
-    this.cancelFade();
     this.live = true;
     this.blackout = false;
-    this.ended = false;
     this.time = 0;
     this.duration = (song.durationMs ?? 0) / 1000;
     this.#push();
@@ -201,14 +192,12 @@ class Player {
 
   stop() {
     if (!this.live) return;
-    this.cancelFade();
     audio.pause();
     audio.removeAttribute("src");
     audio.load();
     cancelAnimationFrame(this.#frame);
     this.live = false;
     this.blackout = false;
-    this.ended = false;
     this.playing = false;
     this.loading = false;
     this.time = 0;
@@ -217,44 +206,9 @@ class Player {
     live.release("song");
   }
 
-  /**
-   * Encerra baixando o som aos poucos, em vez de cortar a música no meio.
-   * Sem som tocando, encerra na hora.
-   */
-  fadeOut(ms = FADE_MS): Promise<void> {
-    if (!this.live) return Promise.resolve();
-    if (this.#fade) return Promise.resolve();
-    if (!this.hasAudio || audio.paused || ms <= 0) {
-      this.stop();
-      return Promise.resolve();
-    }
-    const from = audio.volume;
-    const steps = Math.max(1, Math.round(ms / FADE_STEP_MS));
-    let step = 0;
-    return new Promise((resolve) => {
-      this.#fade = setInterval(() => {
-        step++;
-        audio.volume = Math.max(0, from * (1 - step / steps));
-        if (step < steps) return;
-        this.stop();
-        resolve();
-      }, FADE_STEP_MS);
-    });
-  }
-
-  /** Para uma descida de volume em andamento e devolve o volume escolhido. */
-  cancelFade() {
-    if (!this.#fade) return;
-    clearInterval(this.#fade);
-    this.#fade = null;
-    audio.volume = this.volume;
-  }
-
   /** Volta ao começo do hino (e volta a tocar, se tiver som). */
   restart() {
     if (!this.live) return;
-    this.cancelFade();
-    this.ended = false;
     if (this.hasAudio) audio.currentTime = 0;
     this.index = 0;
     this.time = 0;
@@ -346,7 +300,6 @@ class Player {
 
   #finished() {
     this.playing = false;
-    this.ended = true;
     this.blackout = true;
     this.#push();
   }

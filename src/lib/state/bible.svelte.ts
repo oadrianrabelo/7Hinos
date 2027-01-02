@@ -92,10 +92,9 @@ class BiblePresenter {
     if (!this.live) {
       live.claim("bible");
       this.live = true;
-      this.blackout = false;
       void outputs.ensureOpen();
     }
-    // Com a tela preta ligada, trocar de versículo só prepara o próximo.
+    this.blackout = false;
     this.#push();
   }
 

@@ -2,8 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Scene, Slide, Song } from "../types";
 
 // O player usa um <audio> de verdade; aqui basta um que guarde o tempo.
-const { show } = vi.hoisted(() => {
+const { show, created } = vi.hoisted(() => {
+  const created: EventTarget[] = [];
   class FakeAudio extends EventTarget {
+    constructor() {
+      super();
+      created.push(this);
+    }
     paused = true;
     currentTime = 0;
     volume = 1;
@@ -28,7 +33,7 @@ const { show } = vi.hoisted(() => {
   globalThis.Audio = FakeAudio as unknown as typeof Audio;
   globalThis.requestAnimationFrame = (() => 0) as typeof requestAnimationFrame;
   globalThis.cancelAnimationFrame = () => {};
-  return { show: vi.fn<(scene: Scene) => Promise<void>>(() => Promise.resolve()) };
+  return { created, show: vi.fn<(scene: Scene) => Promise<void>>(() => Promise.resolve()) };
 });
 
 vi.mock("../api", () => ({
@@ -65,6 +70,7 @@ const song = (withAudio: boolean): Song => ({
   custom: false,
 });
 
+const audioElement = () => created[0];
 const lastScene = () => show.mock.calls.at(-1)?.[0];
 
 describe("tela preta do hino", () => {
@@ -115,35 +121,24 @@ describe("tela preta do hino", () => {
 
 describe("encerrar e recomeçar", () => {
   beforeEach(async () => {
-    vi.useRealTimers();
     player.stop();
     show.mockClear();
     await player.present(song(true), "voice");
   });
 
-  it("encerrar com Esc baixa o som aos poucos antes de parar", async () => {
-    vi.useFakeTimers();
-    player.setVolume(0.8);
-    const done = player.fadeOut(600);
-    vi.advanceTimersByTime(300);
-    expect(player.live).toBe(true);
-    vi.advanceTimersByTime(400);
-    await done;
+  it("encerrar tira o hino do telão na hora", () => {
+    player.seek(6);
+    player.stop();
     expect(player.live).toBe(false);
     expect(lastScene()).toEqual({ kind: "idle" });
-    // O volume escolhido volta para o próximo hino.
-    expect(player.volume).toBe(0.8);
-    vi.useRealTimers();
   });
 
-  it("começar outro hino durante a descida cancela a descida", async () => {
-    vi.useFakeTimers();
-    void player.fadeOut(600);
-    vi.advanceTimersByTime(200);
-    await player.present({ ...song(true), id: 3 }, "voice");
-    vi.advanceTimersByTime(1000);
-    expect(player.live).toBe(true);
-    vi.useRealTimers();
+  it("um hino que acabou sozinho sai do telão ao encerrar", () => {
+    player.seek(16);
+    audioElement().dispatchEvent(new Event("ended"));
+    expect(lastScene()).toEqual({ kind: "black" });
+    player.stop();
+    expect(lastScene()).toEqual({ kind: "idle" });
   });
 
   it("R volta ao começo do hino", () => {

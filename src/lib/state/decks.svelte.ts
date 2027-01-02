@@ -332,10 +332,9 @@ class Decks {
       if (video.state) video.stop();
       live.claim("deck");
       this.live = true;
-      this.blackout = false;
       void outputs.ensureOpen();
     }
-    // Com a tela preta ligada, trocar de página só prepara a próxima.
+    this.blackout = false;
     this.#push();
   }
 
