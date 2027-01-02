@@ -17,6 +17,8 @@ export type ShortcutAction =
   | { kind: "mode"; mode: "voice" | "playback" | "lyrics" }
   | { kind: "seek"; seconds: number }
   | { kind: "volume"; delta: number }
+  | { kind: "textSize"; delta: number }
+  | { kind: "restart" }
   | { kind: "search"; initial?: string }
   | { kind: "section"; route: Route["name"] }
   | { kind: "back" }
@@ -50,7 +52,21 @@ export const STAGE_KINDS: ReadonlySet<ShortcutAction["kind"]> = new Set([
   "volume",
   "project",
   "openNext",
+  "restart",
+  "textSize",
 ]);
+
+/** Passo do tamanho da letra do telão a cada Ctrl + ou Ctrl −. */
+export const TEXT_STEP = 0.05;
+
+/** Faixa do tamanho da letra (a mesma do controle nos Ajustes). */
+export const TEXT_SCALE = { min: 0.6, max: 1.6 } as const;
+
+/** Novo tamanho da letra do telão: dentro da faixa e sem casas a mais. */
+export function nextTextScale(current: number, delta: number) {
+  const next = Math.round((current + delta) * 100) / 100;
+  return Math.min(TEXT_SCALE.max, Math.max(TEXT_SCALE.min, next));
+}
 
 /** Passo do volume a cada + ou −. */
 export const VOLUME_STEP = 0.1;
@@ -70,6 +86,8 @@ export function resolveShortcut(e: KeyLike, typing = false): ShortcutAction | nu
   if (mod && !e.altKey) {
     const k = e.key.toLowerCase();
     if (k === "f" || k === "k") return { kind: "search" };
+    if (e.key === "+" || e.key === "=") return { kind: "textSize", delta: TEXT_STEP };
+    if (e.key === "-" || e.key === "_") return { kind: "textSize", delta: -TEXT_STEP };
     if (/^[1-9]$/.test(e.key)) {
       const route = SECTION_KEYS[Number(e.key) - 1];
       return route ? { kind: "section", route } : null;
@@ -102,6 +120,9 @@ export function resolveShortcut(e: KeyLike, typing = false): ShortcutAction | nu
       return { kind: "blackout" };
     case "Escape":
       return { kind: "stop" };
+    case "r":
+    case "R":
+      return { kind: "restart" };
     case "n":
     case "N":
       return { kind: "openNext" };
@@ -160,7 +181,9 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["B"], label: "Tela preta, até apertar de novo (ou ponto)" },
       { keys: ["Shift+←", "Shift+→"], label: `Voltar ou avançar ${SEEK_STEP} segundos na música` },
       { keys: ["+", "−"], label: "Volume" },
-      { keys: ["Esc", "Esc"], label: "Encerrar (duas vezes, para não encerrar sem querer)" },
+      { keys: ["Ctrl +", "Ctrl −"], label: "Letra do telão maior ou menor, na hora" },
+      { keys: ["R"], label: "Recomeçar o hino do início" },
+      { keys: ["Esc", "Esc"], label: "Encerrar, com a música baixando aos poucos (duas vezes, para não encerrar sem querer)" },
     ],
   },
   {

@@ -1,6 +1,6 @@
 <!-- Janela de controle: carrega o estado, aplica tema/escala e escolhe o modo. -->
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { Sparkles } from "@lucide/svelte";
   import DownloadsStrip from "../components/DownloadsStrip.svelte";
   import Toasts from "../components/Toasts.svelte";
@@ -24,11 +24,12 @@
   import { roster } from "../lib/state/roster.svelte";
   import { api, on } from "../lib/api";
   import ShortcutsDialog from "../components/ShortcutsDialog.svelte";
-  import { endLive, hasLive, nextUp, openSetItem } from "../lib/actions";
+  import { endLive, hasLive, nextUp, nudgeTextScale, openSetItem } from "../lib/actions";
   import { clickGuardEnabled, installClickGuard } from "../lib/clickGuard";
   import { resolveShortcut, STAGE_KINDS, STOP_CONFIRM_MS, type ShortcutAction } from "../lib/shortcuts";
   import { keyboard } from "../lib/state/keyboard.svelte";
   import { searchSelection } from "../lib/state/search.svelte";
+  import { setlist } from "../lib/state/setlist.svelte";
   import type { Route } from "../lib/state/nav.svelte";
 
   let ready = $state(false);
@@ -94,6 +95,21 @@
   // Depois da primeira configuração, oferece o passeio (uma vez só).
   $effect(() => {
     if (ready && !needsOnboarding) tour.maybeOffer();
+  });
+
+  // Quando o hino acaba, o próximo hino do Culto de hoje já fica como
+  // Próximo no painel: F5 (ou "Já") começa. Nada é projetado sozinho.
+  $effect(() => {
+    if (!player.ended || !player.live) return;
+    untrack(() => {
+      if (player.queued || settings.current.mode === "simple") return;
+      const item = nextUp();
+      if (item?.kind !== "song") return;
+      setlist.mark(item);
+      void player.open(item.id).then((song) => {
+        if (song && player.queued?.id === song.id) toasts.show(`“${song.title}” está pronto. Aperte F5 para começar.`, "info", undefined, 6000);
+      });
+    });
   });
 
   // Mouse com defeito (clique duplo sozinho): a proteção vale se ligada nos Ajustes.
@@ -252,6 +268,13 @@
       case "volume":
         if (!player.live || !player.hasAudio) return false;
         player.setVolume(Math.round((player.volume + action.delta) * 100) / 100);
+        return true;
+      case "textSize":
+        void nudgeTextScale(action.delta);
+        return true;
+      case "restart":
+        if (live.source !== "song") return false;
+        player.restart();
         return true;
     }
   }

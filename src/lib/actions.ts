@@ -16,6 +16,7 @@ import { video } from "./state/video.svelte";
 import type { SetItem, SongSummary, VideoItem } from "./types";
 import { resolveVideo } from "./videoTags";
 import { nextAfter } from "./setlist";
+import { nextTextScale } from "./shortcuts";
 
 /** Modo simples abre a página da música; o completo carrega no painel. */
 export function selectSong(song: Pick<SongSummary, "id">) {
@@ -53,7 +54,8 @@ export function hasLive() {
 export function endLive() {
   switch (live.source) {
     case "song":
-      player.stop();
+      // A música baixa aos poucos, em vez de cortar no meio de uma frase.
+      void player.fadeOut();
       break;
     case "bible":
       bible.stop();
@@ -74,6 +76,18 @@ export function endLive() {
     video.after = null;
     video.stop();
   }
+}
+
+/** Letra maior ou menor no telão, na hora (Ctrl + / Ctrl −). */
+export async function nudgeTextScale(delta: number) {
+  const current = settings.current.slide.textScale;
+  const next = nextTextScale(current, delta);
+  if (next === current) {
+    toasts.show(`A letra já está no ${delta > 0 ? "máximo" : "mínimo"} (${Math.round(current * 100)}%).`, "info", undefined, 1800);
+    return;
+  }
+  await settings.saveSlide({ textScale: next });
+  toasts.show(`Letra do telão: ${Math.round(next * 100)}%`, "info", undefined, 1800);
 }
 
 /** O próximo do culto: depois do que foi aberto pela programação; sem isso, depois do hino do painel. */

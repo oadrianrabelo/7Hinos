@@ -112,3 +112,45 @@ describe("tela preta do hino", () => {
     expect(lastScene()).toMatchObject({ kind: "slide", slide: { text: "Título" } });
   });
 });
+
+describe("encerrar e recomeçar", () => {
+  beforeEach(async () => {
+    vi.useRealTimers();
+    player.stop();
+    show.mockClear();
+    await player.present(song(true), "voice");
+  });
+
+  it("encerrar com Esc baixa o som aos poucos antes de parar", async () => {
+    vi.useFakeTimers();
+    player.setVolume(0.8);
+    const done = player.fadeOut(600);
+    vi.advanceTimersByTime(300);
+    expect(player.live).toBe(true);
+    vi.advanceTimersByTime(400);
+    await done;
+    expect(player.live).toBe(false);
+    expect(lastScene()).toEqual({ kind: "idle" });
+    // O volume escolhido volta para o próximo hino.
+    expect(player.volume).toBe(0.8);
+    vi.useRealTimers();
+  });
+
+  it("começar outro hino durante a descida cancela a descida", async () => {
+    vi.useFakeTimers();
+    void player.fadeOut(600);
+    vi.advanceTimersByTime(200);
+    await player.present({ ...song(true), id: 3 }, "voice");
+    vi.advanceTimersByTime(1000);
+    expect(player.live).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("R volta ao começo do hino", () => {
+    player.seek(11);
+    expect(player.index).toBe(2);
+    player.restart();
+    expect(player.index).toBe(0);
+    expect(lastScene()).toMatchObject({ kind: "slide", slide: { text: "Título" } });
+  });
+});
