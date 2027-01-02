@@ -183,7 +183,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["+", "−"], label: "Volume" },
       { keys: ["Ctrl +", "Ctrl −"], label: "Letra do telão maior ou menor, na hora" },
       { keys: ["R"], label: "Recomeçar o hino do início" },
-      { keys: ["Esc", "Esc"], label: "Encerrar, com a música baixando aos poucos (duas vezes, para não encerrar sem querer)" },
+      { keys: ["Esc", "Esc"], label: "Encerrar (duas vezes, para não encerrar sem querer)" },
     ],
   },
   {

@@ -54,8 +54,7 @@ export function hasLive() {
 export function endLive() {
   switch (live.source) {
     case "song":
-      // A música baixa aos poucos, em vez de cortar no meio de uma frase.
-      void player.fadeOut();
+      player.stop();
       break;
     case "bible":
       bible.stop();
