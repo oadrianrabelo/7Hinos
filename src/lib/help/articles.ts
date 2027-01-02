@@ -75,10 +75,11 @@ export const ARTICLES: Article[] = [
     summary: "O programa se atualiza sozinho; às vezes pede para reiniciar.",
     steps: [
       "Com internet, o 7Hinos procura versão nova ao abrir.",
-      "Quando aparecer o aviso de versão nova, clique em Reiniciar agora.",
+      "Para procurar na hora, clique em Procurar atualização (em Ajustes → Sobre ou aqui na Ajuda).",
+      "Quando aparecer o aviso de versão nova, clique em Reiniciar agora (de preferência fora do culto).",
       "Para ver o que mudou, abra Ajustes → Sobre → Novidades.",
     ],
-    keywords: ["versao nova", "update", "atualizacao", "novidades", "reiniciar"],
+    keywords: ["versao nova", "update", "atualizacao", "novidades", "reiniciar", "procurar atualizacao", "verificar atualizacao"],
     category: "Começando",
     route: { name: "settings" },
   },

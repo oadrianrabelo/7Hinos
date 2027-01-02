@@ -3,7 +3,7 @@
   artigos por assunto. Cada artigo tem os passos numerados e leva à tela certa.
 -->
 <script lang="ts">
-  import { ArrowRight, Compass, Keyboard, Lightbulb, SearchX } from "@lucide/svelte";
+  import { ArrowRight, Compass, Keyboard, Lightbulb, RefreshCw, SearchX } from "@lucide/svelte";
   import PageHeader from "../components/PageHeader.svelte";
   import SearchField from "../components/SearchField.svelte";
   import { ARTICLES, CATEGORIES, articleById, type Article } from "../lib/help/articles";
@@ -12,6 +12,7 @@
   import { toasts } from "../lib/state/toasts.svelte";
   import { tour } from "../lib/state/tour.svelte";
   import { keyboard } from "../lib/state/keyboard.svelte";
+  import { updater } from "../lib/state/updater.svelte";
 
   let { article: articleId }: { article?: string } = $props();
 
@@ -21,6 +22,15 @@
   const related = $derived(article ? ARTICLES.filter((a) => a.category === article.category && a.id !== article.id).slice(0, 4) : []);
 
   const open = (a: Article) => nav.push({ name: "help", article: a.id });
+
+  /** Confere na hora; se houver versão nova, o aviso "Reiniciar agora" aparece embaixo. */
+  async function checkUpdate() {
+    toasts.show("Procurando versão nova…", "info", undefined, 2500);
+    await updater.checkNow();
+    if (updater.ready) toasts.show(`A versão ${updater.ready.version} está pronta para instalar.`, "success");
+    else if (updater.status === "latest") toasts.show("Você já está na versão mais recente.", "success");
+    else if (updater.status === "error") toasts.error("Não deu para procurar agora. Confira a internet e tente de novo.");
+  }
 
   function resetTips() {
     tour.resetTips();
@@ -89,6 +99,7 @@
         <button class="btn btn-lg" onclick={() => tour.start()}><Compass size={18} /> Ver o passeio de novo</button>
         <button class="btn btn-lg" onclick={resetTips}><Lightbulb size={18} /> Mostrar as dicas de novo</button>
         <button class="btn btn-lg" onclick={() => (keyboard.helpOpen = true)}><Keyboard size={18} /> Atalhos do teclado</button>
+        <button class="btn btn-lg" onclick={checkUpdate} disabled={updater.status === "checking" || updater.status === "downloading"}><RefreshCw size={18} /> Procurar atualização</button>
       </div>
       {#each CATEGORIES as category (category)}
         <section>

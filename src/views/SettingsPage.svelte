@@ -378,9 +378,34 @@
         <button class="btn" onclick={() => nav.push({ name: "news" })}><Sparkles size={15} /> Novidades</button>
         <button class="btn" onclick={() => nav.push({ name: "help" })}><CircleHelp size={15} /> Ajuda</button>
         <button class="btn" onclick={() => tour.start()}><Compass size={15} /> Ver o passeio de novo</button>
+      </div>
+      <div class="row">
+        <span class="grow">
+          Atualização do aplicativo
+          <span class="muted block" role="status">
+            {#if updater.ready}
+              A versão {updater.ready.version} já foi baixada. Instale quando não estiver no meio do culto: o 7Hinos reinicia.
+            {:else if updater.status === "checking"}
+              Procurando…
+            {:else if updater.status === "downloading"}
+              Tem versão nova. Baixando…
+            {:else if updater.status === "latest"}
+              Você já está na versão mais recente ({version}).
+            {:else if updater.status === "error"}
+              <span class="warn">Não deu para procurar agora. Confira a internet e tente de novo.</span>
+            {:else}
+              Confere se saiu versão nova do 7Hinos.
+            {/if}
+          </span>
+        </span>
         {#if updater.ready}
           <button class="btn btn-primary" onclick={() => updater.installAndRestart()} disabled={updater.installing}>
-            Instalar versão {updater.ready.version}
+            {#if updater.installing}<LoaderCircle size={15} class="spin" />{/if} Instalar versão {updater.ready.version}
+          </button>
+        {:else}
+          <button class="btn" onclick={() => updater.checkNow()} disabled={updater.status === "checking" || updater.status === "downloading"}>
+            {#if updater.status === "checking" || updater.status === "downloading"}<LoaderCircle size={15} class="spin" />{:else}<RefreshCw size={15} />{/if}
+            Procurar atualização
           </button>
         {/if}
       </div>
