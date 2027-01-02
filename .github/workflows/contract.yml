@@ -31,10 +31,23 @@ jobs:
       # O build do Tauri exige a pasta do frontend; para os testes basta existir.
       - run: mkdir -p dist && echo '<!doctype html>' > dist/index.html
       - name: Testes contra o LouvorJA real
+        id: first
+        continue-on-error: true
         working-directory: src-tauri
         env:
           CONTRACT_OUT: ${{ github.workspace }}/amostras
         run: cargo test contract -- --ignored --nocapture --test-threads=1
+      # Uma queda de rede passageira não é mudança de formato: espera e tenta
+      # de novo antes de dar o contrato por quebrado (issue #72 foi assim).
+      - name: Testes contra o LouvorJA real (segunda tentativa)
+        id: second
+        if: steps.first.outcome == 'failure'
+        working-directory: src-tauri
+        env:
+          CONTRACT_OUT: ${{ github.workspace }}/amostras
+        run: |
+          sleep 120
+          cargo test contract -- --ignored --nocapture --test-threads=1
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -42,7 +55,7 @@ jobs:
           path: amostras
           if-no-files-found: ignore
       - name: Abrir issue se o contrato quebrou
-        if: failure() && github.event_name == 'schedule'
+        if: failure() && steps.second.outcome == 'failure' && github.event_name == 'schedule'
         uses: actions/github-script@v9
         with:
           script: |
@@ -57,3 +70,21 @@ jobs:
               title,
               body: `O teste diário contra a API do LouvorJA falhou.\n\nExecução: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}\n\nO app continua funcionando com o acervo já baixado, mas novas atualizações podem não ser instaladas até o 7Hinos ser ajustado.`,
             });
+      - name: Fechar a issue quando o contrato volta a passar
+        if: success() && github.event_name == 'schedule'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const title = 'O formato do LouvorJA mudou (teste de contrato falhou)';
+            const { data: open } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo, state: 'open',
+            });
+            for (const issue of open.filter((i) => i.title === title && !i.pull_request)) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number,
+                body: `O teste de contrato voltou a passar: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number, state: 'closed',
+              });
+            }

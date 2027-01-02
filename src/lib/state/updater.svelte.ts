@@ -3,10 +3,38 @@
 
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check, type Update } from "@tauri-apps/plugin-updater";
+import { errorMessage } from "../api";
+
+/** O que aconteceu na última vez que a pessoa clicou em "Procurar atualização". */
+export type CheckStatus = "idle" | "checking" | "downloading" | "latest" | "error";
 
 class Updater {
   ready = $state<Update | null>(null);
   installing = $state(false);
+  status = $state<CheckStatus>("idle");
+  /** Detalhe técnico do erro, para o diagnóstico. */
+  error = $state("");
+
+  /** "Procurar atualização": confere na hora e já baixa, se houver. */
+  async checkNow() {
+    if (this.ready || this.status === "checking" || this.status === "downloading") return;
+    this.status = "checking";
+    this.error = "";
+    try {
+      const update = await check();
+      if (!update) {
+        this.status = "latest";
+        return;
+      }
+      this.status = "downloading";
+      await update.download();
+      this.ready = update;
+      this.status = "idle";
+    } catch (e) {
+      this.error = errorMessage(e);
+      this.status = "error";
+    }
+  }
 
   async checkInBackground() {
     try {

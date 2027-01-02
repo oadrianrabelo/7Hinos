@@ -33,7 +33,7 @@
   import { player } from "../lib/state/player.svelte";
   import { decks } from "../lib/state/decks.svelte";
   import { pulpit } from "../lib/state/pulpit.svelte";
-  import { timerDisplay } from "../lib/timer";
+  import { endClock, timerDisplay } from "../lib/timer";
   import { screen } from "../lib/state/screen.svelte";
   import { stage } from "../lib/state/stage.svelte";
   import { settings } from "../lib/state/settings.svelte";
@@ -184,7 +184,7 @@
   {#if pulpitTimer}
     <div class="video-strip">
       <span class="pill" class:live={pulpitTimer.over || pulpitTimer.warn}>Cronômetro</span>
-      <span class="truncate grow timer-text">{pulpitTimer.label} {pulpitTimer.text}</span>
+      <span class="truncate grow timer-text">{pulpitTimer.label} {pulpitTimer.text}{#if pulpit.current.timer && endClock(pulpit.current.timer, pulpitNow)} · até {endClock(pulpit.current.timer, pulpitNow)}{/if}</span>
       <button class="btn btn-plain btn-icon" aria-label={pulpit.running ? "Pausar o cronômetro" : "Continuar o cronômetro"} title={pulpit.running ? "Pausar" : "Continuar"} onclick={() => (pulpit.running ? pulpit.pause() : pulpit.start())}>
         {#if pulpit.running}<Pause size={15} />{:else}<Play size={15} />{/if}
       </button>

@@ -9,6 +9,7 @@
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use serde_json::Value;
 
@@ -33,14 +34,29 @@ fn sample(name: &str, bytes: &[u8]) {
     }
 }
 
+/// Baixa `url`. Uma queda de conexão ou um erro 5xx passageiro não é mudança
+/// de formato do LouvorJA: tenta de novo antes de falhar (em 18/11/2026 um
+/// "connection reset" abriu a issue #72 sem nada ter mudado).
 async fn get(url: &str) -> Vec<u8> {
-    let response = client().get(url).send().await.unwrap();
-    assert!(
-        response.status().is_success(),
-        "{url} respondeu {}",
-        response.status()
-    );
-    response.bytes().await.unwrap().to_vec()
+    const ATTEMPTS: u64 = 3;
+    let mut last = String::new();
+    for attempt in 0..ATTEMPTS {
+        if attempt > 0 {
+            tokio::time::sleep(Duration::from_secs(5 * attempt)).await;
+        }
+        match client().get(url).send().await {
+            Ok(response) if response.status().is_success() => match response.bytes().await {
+                Ok(bytes) => return bytes.to_vec(),
+                Err(e) => last = e.to_string(),
+            },
+            Ok(response) if response.status().is_server_error() => {
+                last = format!("respondeu {}", response.status());
+            }
+            Ok(response) => panic!("{url} respondeu {}", response.status()),
+            Err(e) => last = e.to_string(),
+        }
+    }
+    panic!("{url} falhou {ATTEMPTS} vezes: {last}");
 }
 
 async fn reachable(url: &str) -> bool {
